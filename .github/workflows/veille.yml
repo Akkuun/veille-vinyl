@@ -1,0 +1,63 @@
+name: Veille vinyle
+on:
+  schedule: # heure UTC : 18 h 07 a Paris, en hiver puis en ete
+    - cron: "7 17 * * *"
+    - cron: "7 16 * * *"
+  workflow_dispatch:
+    inputs:
+      annoncer:
+        description: Envoyer le lien sur Discord
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: { group: veille }
+env:
+  TZ: Europe/Paris
+jobs:
+  heure:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.h.outputs.go }}
+    steps:
+      - id: h
+        env:
+          CRON: ${{ github.event.schedule }}
+        run: |
+          [ "$(date +%z)" = "+0100" ] && attendu="7 17 * * *" || attendu="7 16 * * *"
+          if [ -z "$CRON" ] || [ "$CRON" = "$attendu" ]; then echo "go=oui" >> "$GITHUB_OUTPUT"; fi
+  page:
+    needs: heure
+    if: needs.heure.outputs.go == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 test_veille.py && node --test test_logique.js
+      - run: python3 veille.py
+        env:
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          PAGE_KEY: ${{ secrets.PAGE_KEY }}
+          PRIORITES: ${{ secrets.PRIORITES }}
+          LICENCES: ${{ secrets.LICENCES }}
+          BACKLOGGD: ${{ secrets.BACKLOGGD }}
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v5
+      - if: github.event_name == 'schedule' || inputs.annoncer
+        run: python3 veille.py --annoncer
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          PAGE_KEY: ${{ secrets.PAGE_KEY }}
+  # GitHub coupe les taches programmees apres 60 jours sans activite : la reactiver remet le compteur a zero.
+  maintien:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: { actions: write }
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/veille.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

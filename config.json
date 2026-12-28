@@ -1,0 +1,48 @@
+{
+  "site_url": "https://akkuun.github.io/veille-vinyl/",
+  "fiche_url": "https://akkuun.github.io/veille-vinyl/profil.json",
+  "boutiques": [
+    {
+      "nom": "Laced Records",
+      "hote": "www.lacedrecords.com",
+      "externe": {
+        "tag": "devolver",
+        "prix": 30000
+      }
+    },
+    {
+      "nom": "Devolver",
+      "hote": "merch.devolverdigital.com"
+    },
+    {
+      "nom": "Fangamer",
+      "hote": "www.fangamer.com"
+    },
+    {
+      "nom": "iam8bit",
+      "hote": "www.iam8bit.com"
+    },
+    {
+      "nom": "Black Screen Records",
+      "hote": "blackscreenrecords.com",
+      "filtrer": "distro"
+    },
+    {
+      "nom": "Data Discs",
+      "hote": "data-discs.com"
+    },
+    {
+      "nom": "Tiger Lab Vinyl",
+      "hote": "www.tigerlabvinyl.com"
+    },
+    {
+      "nom": "Mondo",
+      "hote": "mondoshop.com",
+      "filtrer": true
+    }
+  ],
+  "raccourcis": {
+    "Fnac": "https://www.fnac.com/",
+    "Nintendo": "https://store.nintendo.com/fr-fr"
+  }
+}

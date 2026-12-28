@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Veille vinyle</title>
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f4f1ea,#171614);--carte:light-dark(#fffdf8,#22201d);--texte:light-dark(#221f1a,#ece7dc);--doux:light-dark(#6b6457,#a39b8b);--trait:light-dark(#ddd6c8,#37332d);--accent:light-dark(#b3391f,#f0785a);--sur:light-dark(#fff,#171614)}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1700px;margin:auto;padding:1.25rem 1rem 6rem}h1{font-size:1.5rem;margin:0}.doux{color:var(--doux)}p.doux{margin:.3rem 0 0}
+#cote{display:flex;flex-direction:column;gap:.6rem;min-width:0;margin-bottom:1.2rem}
+input,select,label.b{font:inherit;min-height:44px;padding:.5rem .8rem;border:1px solid var(--trait);border-radius:8px;background:var(--carte);color:inherit;width:100%}
+nav{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.3rem}
+nav button{font:inherit;min-height:44px;flex:none;display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.4rem .8rem;border:1px solid var(--trait);border-radius:8px;background:none;color:inherit;cursor:pointer}
+nav button small{color:var(--doux);font-variant-numeric:tabular-nums}nav button:hover{border-color:var(--accent)}nav button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--sur)}nav button[aria-pressed=true] small{color:inherit}nav button:disabled{opacity:.45;cursor:default;border-color:var(--trait)}
+@media(min-width:900px){main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 2rem;padding:1.5rem 1.5rem 6rem}#cote{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:.3rem .3rem 1.5rem}nav{flex-direction:column;overflow:visible}nav button{border-color:transparent}.grille{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}}
+h2{font-size:1.25rem;margin:.3rem 0 1rem}.jour{display:flex;align-items:baseline;gap:.5rem;font-size:1.05rem;margin:2rem 0 1rem;padding-top:1rem;border-top:2px solid var(--accent)}h2+.jour{margin-top:0}h2 small,.jour small{color:var(--doux);font-weight:400}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem}
+.d{position:relative;display:flex;flex-direction:column;background:var(--carte);border:1px solid var(--trait);border-radius:10px;overflow:hidden}
+.k{display:flex;flex-direction:column;flex:1;color:inherit;text-decoration:none}.d:hover{border-color:var(--accent)}a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.non{position:absolute;top:.4rem;right:.4rem;width:44px;height:44px;border:1px solid var(--trait);border-radius:50%;background:var(--carte);color:var(--texte);font-size:1.1rem;line-height:1;cursor:pointer}.non:hover{background:var(--accent);color:var(--sur)}
+@media(hover:hover){.non{opacity:0}.d:hover .non,.non:focus-visible{opacity:1}}
+#avis{position:fixed;z-index:2;left:50%;bottom:1rem;translate:-50% 0;width:max-content;max-width:calc(100vw - 2rem);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.7rem 1rem;background:var(--texte);color:var(--fond);border-radius:10px}#avis[hidden]{display:none}
+#avis button{font:inherit;min-height:44px;padding:.3rem .8rem;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;cursor:pointer}
+.puce{font:inherit;font-size:.9rem;min-height:36px;margin:.2rem .3rem .2rem 0;padding:.2rem .7rem;border:1px solid var(--trait);border-radius:99px;background:var(--carte);color:inherit;cursor:pointer}
+.img{aspect-ratio:1;background:#fff;display:grid;place-items:center;font-size:2.5rem}.img img{width:100%;height:100%;object-fit:contain}
+.c{padding:.7rem;display:flex;flex-direction:column;gap:.3rem;flex:1}.t{font-weight:600;overflow-wrap:anywhere;line-height:1.3}.e{color:var(--accent);font-size:.8rem;font-weight:600}.r,.s{font-size:.8rem;color:var(--doux)}.p{margin-top:auto;font-weight:600}
+details{margin-top:auto;font-size:.85rem}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:1rem}summary::after{content:"▾";margin-left:auto;padding-left:.4rem}details[open]>summary::after{content:"▴"}
+.v{display:block;padding:.6rem 0;border-top:1px solid var(--trait);color:inherit;text-decoration:none;overflow-wrap:anywhere}.v:hover{color:var(--accent)}.v b{display:block}
+#mes summary{font-size:inherit}#mes textarea{width:100%;min-height:9rem;font:inherit;padding:.7rem;border:1px solid var(--trait);border-radius:8px;background:var(--carte);color:inherit}#mes button{font:inherit;min-height:44px;padding:.5rem 1.2rem;margin-top:.5rem;border:0;border-radius:8px;background:var(--accent);color:light-dark(#fff,#171614);cursor:pointer}
+footer{margin-top:2.5rem;color:var(--doux)}footer a{color:var(--accent)}
+</style></head><body><main><div id="cote"><div><h1>Veille vinyle</h1><p class="doux" id="info" role="status"></p></div>
+<input type="search" id="q" placeholder="Rechercher un titre" aria-label="Rechercher un titre"><nav id="onglets" aria-label="Rubriques"></nav>
+<select id="src" aria-label="Boutique"><option value="">Toutes les boutiques</option></select>
+<details id="mes"><summary>Mes priorités</summary><label for="prio" class="doux">Un titre par ligne. Liste gardée sur cet appareil.</label><textarea id="prio" placeholder="Hollow Knight&#10;Cowboy Bebop"></textarea><button id="ok">Enregistrer</button></details>
+<details id="caches"><summary id="ncaches"></summary><div id="puces"></div></details></div>
+<div><div id="liste"></div><footer id="pied"></footer></div></main><div id="avis" role="status" hidden></div>
+<script src="logique.js"></script>
+<script>
+const D=/*DONNEES*/null,$=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const sur=u=>/^https:\/\//.test(u),hex=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16)),pause=ms=>new Promise(r=>setTimeout(r,ms));
+const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}},garder=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const auj=new Date().toLocaleDateString("sv-SE");let brut=[],tous=[],P=null,base=null;const pannes=[...D.pannes];
+
+async function dechiffrer(){let k=location.hash.slice(1);if(/^[0-9a-f]{64}$/.test(k)){garder("cle",k);history.replaceState(null,"",location.pathname)}else k=lire("cle","");
+ if(!k)return null;try{const c=await crypto.subtle.importKey("raw",hex(k),"AES-CBC",false,["decrypt"]);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:hex(D.profil.iv)},c,hex(D.profil.data))))}catch{return null}}
+
+async function page(b,cursor,essai=0){const r=await fetch(`https://${b.hote}/api/ucp/mcp`,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(25000),
+ body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"search_catalog",arguments:{meta:{"ucp-agent":{profile:D.fiche}},
+ catalog:{query:"vinyl",context:{address_country:"FR",currency:"EUR",language:"fr"},pagination:{limit:100,...(cursor&&{cursor})}}}}})});
+ if(r.status===429){const s=+r.headers.get("retry-after")||5;if(essai||s>10)throw new Error("limite, réessayer dans "+s+" s");await pause(s*1000);return page(b,cursor,1)}
+ const j=await r.json(),c=j.result?.structuredContent||JSON.parse(j.result?.content?.[0]?.text||"null");if(!r.ok||!c?.products)throw new Error(j.error?.message||r.status);return c}
+// Une boutique qui limite les demandes en cours de route garde les pages deja lues : { l, complet }.
+async function boutique(b){const c=lire("cache "+b.nom,null);if(c&&Date.now()-c.t<6e5)return{l:c.l,complet:true};
+ let l=[],cur,complet=true;try{for(let i=0;i<10;i++){const c=await page(b,cur);l.push(...c.products);cur=c.pagination?.cursor;if(!c.pagination?.has_next_page||!cur)break}}catch(e){console.warn(b.nom,e);complet=false}
+ const u=new Map(l.map(p=>[p.id,p]));l=[...u.values()].map(p=>lireProduit(p,b)).filter(Boolean);
+ // Conditions Shopify : prix gardes 10 minutes au plus.
+ if(complet)garder("cache "+b.nom,{t:Date.now(),l});return{l,complet}}
+
+const EXT="Boutique extérieure, prix à voir";
+const lien=(d,c)=>{const a=el("a",c);if(sur(d.url))a.href=d.url;a.target="_blank";a.rel="noopener";return a};
+function carte(g){const seul=g.versions.length===1&&g.versions[0],b=el("div","d"),a=seul?lien(seul,"k"):el("div","k"),i=el("div","img");b.dataset.titre=g.titre;
+ if(sur(g.image)){const m=el("img");m.src=g.image.includes("cdn.shopify.com")?g.image+(g.image.includes("?")?"&":"?")+"width=400":g.image;m.alt="";m.loading="lazy";m.onerror=()=>{i.textContent="💿"};i.append(m)}else i.textContent="💿";
+ const c=el("div","c"),e=[g.nouveau?"Nouveau":"",g.precommande?"Précommande":g.score>=300?"En stock":""].filter(Boolean).join(" · ");
+ if(e)c.append(el("span","e",e));c.append(el("span","t",g.titre));if(g.raison)c.append(el("span","r",g.raison));
+ c.append(el("span","s",[...new Set(g.versions.map(d=>d.source))].join(", ")));
+ if(seul){const p=seul.prix||(seul.externe?EXT:"");if(p)c.append(el("span","p",p))}
+ else{const x=el("details"),n=g.versions.length,p=g.des;x.append(el("summary","",n+" éditions"+(p?" dès "+p:"")));
+  for(const d of g.versions){const v=lien(d,"v");v.append(el("b","",d.prix||(d.externe?EXT:"Voir le prix")),d.titre+" · "+d.source+(d.precommande?" · Précommande":""));x.append(v)}c.append(x)}
+ const non=el("button","non","✕");non.title="Pas intéressé : masquer cette licence (touche X)";non.setAttribute("aria-label","Pas intéressé par "+g.titre);non.onclick=()=>masquer(g.titre);
+ a.append(i,c);b.append(a,non);return b}
+
+// Un album peut etre dans plusieurs rubriques : une precommande de la wantlist est dans les deux.
+const ilYa=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString("sv-SE")},DEPUIS=ilYa(30);
+const nomJour=j=>{const t=new Date(j+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});return j===auj?"Aujourd’hui, "+t:j===ilYa(1)?"Hier, "+t:t[0].toUpperCase()+t.slice(1)};
+const RUB=[["Tout",()=>true],["Nouveautés",g=>g.vu>=DEPUIS],["Tes priorités",g=>g.score>=400],["Ta wantlist Discogs",g=>g.score>=300&&g.score<400],["Tes jeux Backloggd",g=>g.score>=100&&g.score<300],["Pour toi",g=>g.score>=20&&g.score<100]];
+let onglet=0,masques=lire("masques",[]),minuteur;
+// Montres : les precommandes, avec toutes leurs editions, plus les priorites et la wantlist des qu'elles sont en stock.
+const precos=l=>regrouper(l).filter(g=>g.precommande||g.score>=300),titres=()=>regrouper(tous).map(g=>g.titre),beau=s=>s.replace(/(^| )\p{L}/gu,x=>x.toUpperCase());
+function voir(){const q=plat($("q").value),visibles=tous.filter(d=>!estMasque(d.titre,masques));
+ const toutes=precos(visibles),cartes=toutes.filter(g=>(!q||g.versions.some(d=>plat(d.titre).includes(q)))&&(!$("src").value||g.versions.some(d=>d.source===$("src").value))),par=RUB.map(r=>cartes.filter(r[1]));
+ $("onglets").replaceChildren(...RUB.map(([t],i)=>{const b=el("button","",t);b.append(el("small","",String(par[i].length)));b.setAttribute("aria-pressed",i===onglet);b.disabled=!par[i].length&&i!==onglet;b.onclick=()=>{onglet=i;choisi=true;voir();scrollTo(0,0)};return b}));
+ const h=el("h2","",RUB[onglet][0]+" "),grille=l=>{const r=el("div","grille");r.append(...l.map(carte));return r};h.append(el("small","",String(par[onglet].length)));$("liste").replaceChildren(h,...(!par[onglet].length?[el("p","doux","Aucun disque ici avec ces filtres.")]:onglet!==1?[grille(par[onglet])]:
+  parDate(par[1]).flatMap(([j,l])=>{const t=el("h3","jour",nomJour(j)+" ");t.append(el("small","",String(l.length)));return[t,grille(l)]})));
+ $("ncaches").textContent=`Licences masquées (${masques.length})`;$("puces").replaceChildren(...masques.map(m=>{const b=el("button","puce",beau(m)+" ✕");b.title="Réafficher";b.onclick=()=>changer(masques.filter(x=>x!==m));return b}));
+ if(!masques.length)$("puces").append(el("p","doux","Clique sur ✕ sur une pochette pour masquer sa licence."));
+ $("info").textContent=`${toutes.filter(g=>g.precommande).length} précommandes, ${toutes.filter(g=>!g.precommande).length} en stock parmi tes attentes`+(attente?` · Encore ${attente} boutique${attente>1?"s":""}…`:"")+(base?"":" · Ouvre le lien depuis Discord pour retrouver le tri selon tes goûts")+(pannes.length?` · Boutiques limitées ou sans réponse, réessaie plus tard : ${pannes.join(", ")}`:"")}
+function changer(l){masques=l;garder("masques",l);const y=scrollY;voir();scrollTo(0,y)}
+function masquer(titre,nom){const avant=masquer.avant=nom?masquer.avant:masques,{choix,options}=licences(titre,titres());nom=nom||choix;changer([...new Set([...avant,nom])]);
+ const vus=precos(tous),nb=m=>vus.filter(g=>estMasque(g.titre,[m])).length,n=nb(nom),b=(t,f)=>{const e=el("button","",t);e.onclick=f;return e};
+ $("avis").replaceChildren(el("span","",`« ${beau(nom)} » masqué (${n} album${n>1?"s":""})`),...options.filter(x=>x.nom!==nom).map(x=>b(`Plutôt « ${beau(x.nom)} » (${nb(x.nom)})`,()=>masquer(titre,x.nom))),b("Annuler",()=>{changer(avant);$("avis").hidden=true}));
+ $("avis").hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>{$("avis").hidden=true},10000)}
+addEventListener("keydown",e=>{if(e.key.toLowerCase()!=="x"||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea,select"))return;const c=document.querySelector(".d:hover");if(c)masquer(c.dataset.titre)});
+
+// Refait le tri sans reinterroger les boutiques.
+function classer(){const b=base||{titres:[],veux:[],licences:[],artistes:[],labels:[]};P=preparerProfil({...b,priorites:[...(b.priorites||[]),...lire("priorites",[])]});
+ for(const d of brut)Object.assign(d,{raison:""},noter(d,P)||{score:-1});tous=brut.filter(d=>d.score>=0&&!(d.strict&&d.score<20)&&!(d.horsTheme&&d.score<300))}
+$("prio").value=lire("priorites",[]).join("\n");
+$("ok").onclick=()=>{garder("priorites",$("prio").value.split("\n").map(x=>x.trim()).filter(Boolean));$("mes").open=false;if(brut.length){classer();voir()}};
+
+// Affiche au fur et a mesure que les boutiques repondent.
+let recus=[],attente=0;
+function integrer(l,ok){recus.push(...l.filter(d=>d.stock!==false));garder("memoire",marquer(recus,ok,lire("memoire",{sources:{},vus:{}}),auj));brut=sansDoublons(recus);classer();
+ const s=$("src"),v=s.value;s.length=1;[...new Set(precos(tous).flatMap(g=>g.versions.map(d=>d.source)))].sort().forEach(x=>s.add(new Option(x,x)));s.value=v;if(s.selectedIndex<0)s.value="";
+ if(!choisi)onglet=+precos(tous).some(g=>g.nouveau&&!estMasque(g.titre,masques));const y=scrollY;voir();scrollTo(0,y)}
+let choisi=false;
+(async()=>{attente=D.boutiques.length;$("info").textContent="Recherche dans les boutiques…";
+ try{for(const k of Object.keys(localStorage))if(k.startsWith("cache ")&&!(Date.now()-lire(k,{t:0}).t<6e5))localStorage.removeItem(k)}catch{}
+ base=await dechiffrer();$("q").addEventListener("input",()=>{if($("q").value){onglet=0;choisi=true}voir()});$("src").addEventListener("input",voir);
+ integrer([...new Map(Object.values(D.fixes).flat().map(d=>[d.url,d])).values()],Object.keys(D.fixes));
+ await Promise.all(D.boutiques.map(async b=>{const r=await boutique(b);attente--;if(!r.complet)pannes.push(b.nom+(r.l.length?" (en partie)":""));integrer(r.l,r.complet?[b.nom]:[])}));
+ document.body.dataset.pret=1})();
+$("pied").append("Prix hors port, TVA et douane éventuels. À vérifier à la main : ");Object.entries(D.raccourcis).forEach(([k,u],i)=>{if(i)$("pied").append(" · ");const a=el("a","",k);a.href=u;$("pied").append(a)});
+</script></body></html>
