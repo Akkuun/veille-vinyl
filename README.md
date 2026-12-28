@@ -15,5 +15,5 @@ Secrets, en variables d'environnement ou dans `~/.config/veille-vinyl/env` : `DI
 Listes privées, à côté du fichier `env` ou en variables `PRIORITES`, `LICENCES` et `BACKLOGGD` : `priorites.txt`, `licences.txt` (un titre par ligne) et
 `backloggd.txt` (sections `[wishlist]`, `[backlog]`, `[collection]`, `[joues]`). Backloggd bloque les robots : cette liste se remplit à la main.
 
-`.github/workflows/veille.yml` publie la page et envoie le lien chaque jour vers 18 h (Paris). Après un changement de liste,
+`.github/workflows/veille.yml` publie la page et envoie le lien chaque jour vers 8 h (Paris). Après un changement de liste,
 mettre à jour le secret GitHub du même nom.

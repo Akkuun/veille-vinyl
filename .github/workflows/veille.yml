@@ -1,8 +1,8 @@
 name: Veille vinyle
 on:
-  schedule: # heure UTC : 18 h 07 a Paris, en hiver puis en ete
-    - cron: "7 17 * * *"
-    - cron: "7 16 * * *"
+  schedule: # heure UTC : 8 h 07 a Paris, en hiver puis en ete
+    - cron: "7 7 * * *"
+    - cron: "7 6 * * *"
   workflow_dispatch:
     inputs:
       annoncer:
@@ -24,7 +24,7 @@ jobs:
         env:
           CRON: ${{ github.event.schedule }}
         run: |
-          [ "$(date +%z)" = "+0100" ] && attendu="7 17 * * *" || attendu="7 16 * * *"
+          [ "$(date +%z)" = "+0100" ] && attendu="7 7 * * *" || attendu="7 6 * * *"
           if [ -z "$CRON" ] || [ "$CRON" = "$attendu" ]; then echo "go=oui" >> "$GITHUB_OUTPUT"; fi
   page:
     needs: heure
