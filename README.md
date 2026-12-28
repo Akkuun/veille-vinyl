@@ -7,7 +7,8 @@
 Les boutiques Shopify sont interrogées en direct par la page, à l'ouverture (accès catalogue UCP officiel) : leurs
 conditions limitent la conservation des prix à 10 minutes et interdisent la collecte automatisée et la republication.
 Le navigateur retient les identifiants déjà vus, et les résultats 10 minutes au plus. Le profil de goûts est chiffré ; la clé est dans le lien Discord.
-`fiche_url` est la fiche publique de cette page, demandée par cet accès.
+`fiche_url` est la fiche publique demandée par cet accès (`profil.json`), servie par jsDelivr car GitHub Pages n'envoie pas l'en-tête
+`Cache-Control: public` exigé.
 
 Secrets, en variables d'environnement ou dans `~/.config/veille-vinyl/env` : `DISCOGS_TOKEN`, `DISCORD_WEBHOOK`, `PAGE_KEY`.
 

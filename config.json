@@ -1,6 +1,6 @@
 {
   "site_url": "https://akkuun.github.io/veille-vinyl/",
-  "fiche_url": "https://akkuun.github.io/veille-vinyl/profil.json",
+  "fiche_url": "https://cdn.jsdelivr.net/gh/Akkuun/veille-vinyl@main/profil.json",
   "boutiques": [
     {
       "nom": "Laced Records",
