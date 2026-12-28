@@ -47,6 +47,12 @@ jobs:
         with: { path: site }
       - id: d
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # L'archive n'est parfois visible qu'apres quelques secondes.
+      - if: steps.d.outcome == 'failure'
+        run: sleep 30
+      - if: steps.d.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       - if: github.event_name == 'schedule' || inputs.annoncer
         run: python3 veille.py --annoncer
         env:
