@@ -1,0 +1,46 @@
+name: Appli Android
+on:
+  push:
+    tags: ["android-v*"]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      # Empreinte publique du certificat : une autre cle empecherait la mise a jour de l'appli installee.
+      EMPREINTE: fa12be9c8e35c2076fd61639b3371556c4a2cd970c759b247e06d627f75a314f
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        run: |
+          [[ "$TAG" =~ ^android-v([0-9]+)\.([0-9]{1,2})$ ]] || { echo "Tag attendu : android-vX.Y"; exit 1; }
+          echo "VERSION=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}" >> "$GITHUB_ENV"
+          echo "CODE=$((10#${BASH_REMATCH[1]} * 100 + 10#${BASH_REMATCH[2]}))" >> "$GITHUB_ENV"
+      - name: SDK Android
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+      - name: Cle de signature
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          [ -n "$KEYSTORE" ] && [ -n "$PASS" ] || { echo "Secrets de signature absents"; exit 1; }
+          umask 077; d="$HOME/.config/veille-vinyl"; mkdir -p "$d"
+          base64 -d <<< "$KEYSTORE" > "$d/android.keystore"
+          echo "$PASS" > "$d/android.keystore.pass"
+      - run: android/construire.sh "$VERSION" "$CODE"
+      - name: Verifier la signature
+        run: |
+          "$BUILD_TOOLS/apksigner" verify --print-certs "android/build/veille-vinyle-$VERSION.apk" | tee certs.txt
+          grep -qF "SHA-256 digest: $EMPREINTE" certs.txt
+      - name: Publier
+        run: |
+          [[ "$VERSION" == 0.* ]] && pre=--prerelease || pre=
+          gh release create "$TAG" "android/build/veille-vinyle-$VERSION.apk" --verify-tag $pre --title "Appli Android $VERSION" \
+            --notes "APK signée, pour Android 8 et plus. S'installe par-dessus la version précédente."

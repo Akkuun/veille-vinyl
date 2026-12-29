@@ -17,3 +17,12 @@ Listes privées, à côté du fichier `env` ou en variables `PRIORITES`, `LICENC
 
 `.github/workflows/veille.yml` publie la page et envoie le lien chaque jour vers 8 h (Paris). Après un changement de liste,
 mettre à jour le secret GitHub du même nom.
+
+## Appli Android
+
+`android/` : ouvre la page et affiche une notification chaque jour à 8 h. Pour publier une version :
+`git tag android-v0.3 && git push origin android-v0.3`. `.github/workflows/android.yml` construit l'APK, la signe et crée la release.
+Le numéro doit augmenter à chaque fois (mineur de 0 à 99). En local : `android/construire.sh 0.3 3`.
+
+La clé de signature est dans `~/.config/veille-vinyl/android.keystore` (mot de passe dans `android.keystore.pass`) et dans les secrets
+`ANDROID_KEYSTORE` (base64) et `ANDROID_KEYSTORE_PASS`. Sans elle, plus de mise à jour possible sans désinstaller l'appli.
