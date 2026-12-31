@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Veille vinyle jeux video / anime : prepare la page et envoie son lien. Voir README.md."""
-import argparse, datetime as dt, html, json, os, re, secrets, shutil, subprocess, sys, time
+import argparse, datetime as dt, email.utils, html, json, os, re, secrets, shutil, subprocess, sys, time
 import urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -41,7 +41,7 @@ def http(url, data=None, entetes=None):
 
 
 def item(source, titre, url, **k):
-    base = dict(texte="", label="", image="", prix="", stock=True, precommande=False, ordre=0, strict=False)
+    base = dict(texte="", label="", image="", prix="", stock=True, precommande=False, ordre=0, strict=False, enLigne="", dernier=False)
     return {**base, "source": source, "titre": titre.strip(), "url": url, **k}
 
 
@@ -72,6 +72,21 @@ def discogs_pages(chemin, champ, maxi=10, **q):
 
 
 # --- boutiques lisibles sans acces special --------------------------------------
+def pages(url, maxi=6):
+    """La page et ses suivantes (?page=2...)."""
+    res = [http(url)]
+    derniere = max([int(n) for n in re.findall(re.escape(url) + r"\?page(?:=|&#x3D;)(\d+)", res[0])], default=1)
+    return res + [http(f"{url}?page={n}") for n in range(2, min(derniere, maxi) + 1)]
+
+
+def derniers(l, n=5):
+    """Boutique sans date fiable : les n derniers numeros de produit passent pour recents."""
+    l = list({i["url"]: i for i in l}.values())
+    for i in sorted((i for i in l if not i["enLigne"]), key=lambda i: -i["ordre"])[:n]:
+        i["dernier"] = True
+    return l
+
+
 def lire_wayo(t):
     res = []
     for b in re.findall(r'<article class="product-miniature.*?</article>', t, re.S):
@@ -90,21 +105,24 @@ def lire_wayo(t):
 
 def src_wayo(auj):
     b = "https://www.wayorecords.com/en/"
-    return lire_wayo(http(b + "new-products")) + lire_wayo(http(b + "73-video-game-music-vinyl"))
+    return derniers([i for p in [http(b + "new-products"), *pages(b + "73-video-game-music-vinyl")] for i in lire_wayo(p)])
 
 
 def lire_bandai(t):
     res = []
-    for b in re.findall(r"<article class=\"card.*?</article>", t, re.S):
+    for b in re.findall(r"<article class=\"card.*?</article>", re.sub(r"<!--.*?-->", "", t, flags=re.S), re.S):
         a = re.search(r'<a href="([^"]+)" class="card-figure__link" aria-label="(.*?)"', b, re.S)
         champ = lambda n: html.unescape((re.search(rf'class="{n}" value="([^"]*)"', b) or ["", ""])[1]).strip()
         # Le libelle complet est suivi du prix : "JEU - OFFICIAL VINYL, 39,99 €" ou "..., Was: 39,99 €"
         titre = re.split(r",\s*(?:Was|Now|MSRP|\d)", html.unescape(a[2]))[0].strip() if a else ""
-        if not a or not re.search(r"vinyl|\blp\b|\d+lp\b", titre + a[2] + a[1], re.I):
+        # Tout le rayon vinyles, coffrets compris, sauf les CD et accessoires qui y sont ranges.
+        if not a or re.search(r"\bcd\b|slipmat|figurine", titre, re.I):
             continue
         img = re.search(r'<img src="([^"]+)"', b)
+        ajout = re.search(r"\.(\d{10})\.\w+(\?|$)", img[1]) if img else None  # date d'ajout de l'image
         res.append(item("Bandai Namco Store", titre, a[1], label="Bandai Namco",
                         image=html.unescape(img[1]) if img else "", prix=champ("product_price"),
+                        enLigne=dt.date.fromtimestamp(int(ajout[1])).isoformat() if ajout else "",
                         stock=False if re.search(r"out of stock|sold out|rupture|épuisé", b, re.I) else True,
                         precommande=bool(re.search(r"pre-?order now|précommand", b, re.I)),
                         ordre=int(re.search(r'product-id="(\d+)', b)[1])))
@@ -112,7 +130,42 @@ def lire_bandai(t):
 
 
 def src_bandai(auj):
-    return lire_bandai(http("https://store.bandainamcoent.eu/fr/merchandise/products/vinyls/"))
+    l = [i for p in pages("https://store.bandainamcoent.eu/fr/merchandise/products/vinyls/") for i in lire_bandai(p)]
+    # Une date commune a tout le catalogue est celle d'une migration du site, pas d'une mise en vente.
+    jours = [i["enLigne"] for i in l]
+    for i in l:
+        if jours.count(i["enLigne"]) >= 5:
+            i["enLigne"] = ""
+    return derniers(l)
+
+
+def lire_lostincult(t, tout=False):
+    """tout : rayon vinyles ; sinon, seulement les fiches dont le nom ou l'adresse parle de vinyle."""
+    res = []
+    for b in re.split(r'(?=data-product-id="[0-9a-f]{24}")', t)[1:]:
+        ident, a = b[17:41], re.search(r'href="?(/shop/p/[^\s">]+)"?\s+aria-label="([^"]*)"', b)
+        if not a or re.search("cassette", a[2], re.I) or not (tout or re.search(r"vinyl|soundtrack|\d ?x?lp\b", a[1] + " " + a[2], re.I)):
+            continue
+        texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b)))
+        img, prix = re.search(r'data-src="(https:[^"]+)"', b), re.search(r"£\s?([\d,]+\.\d\d)", texte)
+        res.append(item("Lost in Cult", html.unescape(a[2]), "https://www.lostincult.co.uk" + a[1], label="Lost in Cult",
+                        image=html.unescape(img[1]) + "?format=500w" if img else "", prix="£" + prix[1] if prix else "",
+                        stock=not re.search(r"\bsold out\b", texte, re.I), precommande=bool(re.search(r"\bpre-?order\b", texte, re.I)),
+                        # Les 8 premiers caracteres de l'identifiant sont la date de creation de la fiche.
+                        ordre=int(ident[:8], 16), enLigne=dt.date.fromtimestamp(int(ident[:8], 16)).isoformat()))
+    return res
+
+
+def src_lostincult(auj):
+    b = "https://www.lostincult.co.uk/shop"
+    return list({i["url"]: i for i in lire_lostincult(http(b)) + lire_lostincult(http(b + "/vinyl"), True)}.values())
+
+
+def jour_rss(d):
+    try:
+        return email.utils.parsedate_to_datetime(d).date().isoformat()
+    except (TypeError, ValueError):
+        return ""
 
 
 def lire_milan(t):
@@ -125,7 +178,7 @@ def lire_milan(t):
         img = re.search(r'<img[^>]+src="([^"]+)"', corps)
         theme = re.search(r"\banime\b|video ?game|manga|ghibli|hisaishi", corps, re.I)
         res.append(item("Milan Records", html.unescape(titre), e.findtext("link"), label="Milan", texte=re.sub(r"<[^>]+>", " ", corps),
-                        image=img[1] if img else "", strict=not theme,
+                        image=img[1] if img else "", strict=not theme, enLigne=jour_rss(e.findtext("pubDate")),
                         precommande=bool(re.search(r"pre-?order", corps, re.I))))
     return res
 
@@ -134,7 +187,7 @@ def src_milan(auj):
     return lire_milan(http("https://www.milanrecords.com/feed/"))
 
 
-SOURCES = {"Wayô Records": src_wayo, "Bandai Namco Store": src_bandai, "Milan Records": src_milan}
+SOURCES = {"Lost in Cult": src_lostincult, "Wayô Records": src_wayo, "Bandai Namco Store": src_bandai, "Milan Records": src_milan}
 # Milan : un flux sans vinyle est normal, pas une panne.
 VIDE_OK = {"Milan Records"}
 
@@ -148,7 +201,7 @@ def collecter(auj):
             return nom, r, None
         except Exception as e:
             return nom, [], f"{type(e).__name__}: {e}"[:200]
-    with ThreadPoolExecutor(3) as ex:
+    with ThreadPoolExecutor(4) as ex:
         res = list(ex.map(un, SOURCES))
     return {n: r for n, r, e in res if not e}, {n: e for n, r, e in res if e}
 
@@ -189,7 +242,7 @@ def main():
         if not webhook or not url:
             sys.exit("Il manque DISCORD_WEBHOOK ou site_url (config.json).")
         jour = dt.date.today().strftime("%d/%m/%Y")
-        msg = {"content": f"🎵 **Ta veille vinyle du {jour}**\n👉 [Voir les précommandes]({url}#{k})", "allowed_mentions": {"parse": []}}
+        msg = {"content": f"🎵 **Ta veille vinyle du {jour}**\n👉 [Voir les arrivées par boutique]({url}#{k})", "allowed_mentions": {"parse": []}}
         http(webhook, json.dumps(msg).encode(), {"Content-Type": "application/json"})
         print("lien envoyé")
         return

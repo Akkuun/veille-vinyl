@@ -4,9 +4,13 @@
 - `python3 veille.py --annoncer` : envoie sur Discord le lien `site_url` (une fois la page en ligne).
 - `python3 test_veille.py` et `node --test test_logique.js` : tests.
 
+La page a une section par boutique, avec ses arrivées des 90 derniers jours, même épuisées : précommandes, réassorts et nouveautés déjà en stock.
+Avant la première visite, la date vient de la boutique (images Shopify, fiches Lost in Cult) ; Bandai et Wayô n'en donnent pas, la page montre leurs 5 derniers ajouts.
+Un réassort est un disque vu épuisé lors d'une visite, puis de nouveau en stock : la détection dépend donc des visites, appareil par appareil.
+
 Les boutiques Shopify sont interrogées en direct par la page, à l'ouverture (accès catalogue UCP officiel) : leurs
 conditions limitent la conservation des prix à 10 minutes et interdisent la collecte automatisée et la republication.
-Le navigateur retient les identifiants déjà vus, et les résultats 10 minutes au plus. Le profil de goûts est chiffré ; la clé est dans le lien Discord.
+Le navigateur retient les identifiants déjà vus (date d'arrivée, épuisé ou non), et les résultats 10 minutes au plus. Le profil de goûts est chiffré ; la clé est dans le lien Discord.
 `fiche_url` est la fiche publique demandée par cet accès (`profil.json`), servie par jsDelivr car GitHub Pages n'envoie pas l'en-tête
 `Cache-Control: public` exigé.
 

@@ -66,15 +66,40 @@ function lireProduit(p, b) {
     precommande: /pre-?order/i.test(p.title) || (/this is a pre-?order/i.test(texte) || /(^|\| )pre-?order/i.test(cols)) && !/\barrived\b/i.test(tags) };
 }
 
-// memoire = { sources: {nom: 1}, vus: {id: date} }. Premier passage d'une boutique : point de depart, rien n'est "nouveau".
+// Date de mise en ligne estimee : { id: "2026-12-08" }. Les adresses d'images Shopify portent leur date d'ajout (?v=secondes).
+// Une image remplacee ou reprise d'une autre fiche fausse la date : les identifiants etant croissants, elle est bornee par les voisins.
+function datesEnLigne(produits) {
+  const num = p => +(p.id.match(/\d+$/) || [0])[0], mediane = l => l.length >= 5 ? [...l].sort((a, b) => a - b)[l.length >> 1] : null;
+  const l = produits.map(p => ({ id: p.id, n: num(p), v: +(/[?&]v=(\d{10})\b/.exec(p.media?.[0]?.url || "")?.[1] || Infinity) }))
+    .filter(x => x.v < Infinity).sort((a, b) => a.n - b.n);
+  return Object.fromEntries(l.map((x, i) => {
+    const avant = mediane(l.slice(Math.max(0, i - 15), i).map(y => y.v)), apres = mediane(l.slice(i + 1, i + 16).map(y => y.v));
+    return [x.id, new Date(Math.min(Math.max(x.v, avant ?? 0), apres ?? Infinity) * 1000).toISOString().slice(0, 10)];
+  }));
+}
+
+// memoire = { sources: {nom: 2}, vus: {id: date d'arrivee}, epuises: {id: 1 | 2}, retours: {id: 1} }.
+// Premier passage d'une boutique : point de depart, seule la date de mise en ligne compte. Ensuite, arrivee = nouveau disque ou retour en stock.
+// epuises vaut 2 si le disque n'a jamais ete vu en stock : sa mise en vente sera une nouveaute, pas un reassort.
+// sources vaut 1 dans les memoires d'avant le suivi des ruptures : a reprendre comme un premier passage, car plus de fiches sont lues.
 function marquer(disques, sourcesOk, memoire, jour) {
+  const { sources, vus } = memoire, epuises = memoire.epuises ||= {}, retours = memoire.retours ||= {};
   for (const d of disques) {
-    const id = d.id || d.url;
-    if (!(id in memoire.vus)) memoire.vus[id] = memoire.sources[d.source] ? jour : "";
-    d.vu = memoire.vus[id]; // date de decouverte, vide pour le point de depart
+    const id = d.id || d.url, connu = id in vus;
+    if (d.stock === false) {
+      if (!connu) vus[id] = sources[d.source] === 2 ? jour : "";
+      epuises[id] ||= !connu && sources[d.source] === 2 ? 2 : 1;
+    } else if (!connu) vus[id] = sources[d.source] === 2 ? jour : "";
+    else if (epuises[id]) {
+      vus[id] = jour;
+      if (epuises[id] === 1) retours[id] = 1;
+      delete epuises[id];
+    }
+    d.vu = vus[id] || d.enLigne || ""; // point de depart : date de mise en ligne, si la boutique la donne
     d.nouveau = d.vu === jour;
+    d.type = d.precommande ? "Précommande" : retours[id] ? "Réassort" : "Nouveauté";
   }
-  for (const s of sourcesOk) memoire.sources[s] = 1;
+  for (const s of sourcesOk) sources[s] = 2;
   return memoire;
 }
 
@@ -117,7 +142,8 @@ const estMasque = (titre, masques) => vise(cle(titre), masques);
 // Les fiches "boutique exterieure" sont inutiles quand la vraie boutique, avec le vrai prix, a repondu pour le meme album.
 const sansDoublons = l => { const vrais = new Set(l.filter(d => !d.externe).map(d => cle(d.titre))); return l.filter(d => !d.externe || !vrais.has(cle(d.titre))); };
 
-// [[date, albums]], de la plus recente a la plus ancienne.
-const parDate = g => [...new Set(g.map(x => x.vu))].sort().reverse().map(j => [j, g.filter(x => x.vu === j)]);
+// Arrivees d'une boutique depuis une date, epuisees comprises : une precommande peut partir en quelques heures. Une carte par album, la plus recente d'abord.
+const arrivees = (disques, source, depuis) => regrouper(disques.filter(d => d.source === source && (d.vu ? d.vu >= depuis : d.dernier)))
+  .sort((a, b) => b.vu.localeCompare(a.vu) || b.score - a.score || b.ordre - a.ordre);
 
-if (typeof module !== "undefined") module.exports = { plat, cle, preparerProfil, noter, lireProduit, marquer, regrouper, nomCourt, licences, estMasque, sansDoublons, parDate };
+if (typeof module !== "undefined") module.exports = { plat, cle, preparerProfil, noter, lireProduit, marquer, regrouper, nomCourt, licences, estMasque, sansDoublons, arrivees, datesEnLigne };

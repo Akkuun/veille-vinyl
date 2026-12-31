@@ -38,5 +38,17 @@ test("licences", () => { const T = ["Persona 5 Tactica 4xLP", "Persona 3 Reload 
 
 test("sans doublons", () => { const l = [{ titre: "Inscryption (Deluxe Triple Vinyl)", externe: true }, { titre: "Inscryption 3xLP" }, { titre: "Loop Hero LP", externe: true }]; eq(L.sansDoublons(l).map(d => d.titre).join(), "Inscryption 3xLP,Loop Hero LP"); });
 
-test("dates", () => { const g = L.regrouper([["A LP", "2026-12-27"], ["B LP", "2026-12-28"], ["A (Deluxe Vinyl)", "2026-12-28"], ["C LP", "2026-12-20"]].map(([titre, vu]) => ({ titre, vu, prix: "", score: 0, ordre: 0 })));
-  eq(L.parDate(g).map(([j, l]) => j + ":" + l.length).join(), "2026-12-28:2,2026-12-20:1"); });
+test("reassorts", () => { const m = { sources: {}, vus: {} }, go = (stock, j, id = 1, k = {}) => { const d = { id, source: "A", stock, ...k }; L.marquer([d], ["A"], m, j); return d.vu + " " + d.type; };
+  eq(go(true, "j1"), " Nouveauté"); eq(go(false, "j2"), " Nouveauté"); eq(go(true, "j3"), "j3 Réassort"); eq(go(true, "j4"), "j3 Réassort"); eq(go(false, "j5"), "j3 Réassort"); eq(go(true, "j6"), "j6 Réassort");
+  eq(go(false, "j6", 2), "j6 Nouveauté"); eq(go(true, "j7", 2), "j7 Nouveauté"); eq(go(true, "j7", 3, { precommande: true }), "j7 Précommande");
+  const v = { sources: { A: 1 }, vus: {} }, d = stock => { const x = { id: 9, source: "A", stock }; L.marquer([x], ["A"], v, "j1"); return x.type; }; d(false); eq(d(true), "Réassort"); });
+
+test("arrivees par boutique", () => { const l = [["A LP", "2026-12-27"], ["B LP", "2026-12-28"], ["A (Deluxe Vinyl)", "2026-12-28"], ["C LP", "2026-11-01"], ["D LP", ""], ["E LP", "", { dernier: true }], ["F LP", "2026-12-29", { source: "Y" }], ["G LP", "2026-12-29"]]
+    .map(([titre, vu, k], ordre) => ({ titre, vu, prix: "", score: 0, ordre, source: "X", ...k }));
+  eq(L.arrivees(l, "X", "2026-12-01").map(g => g.titre + g.versions.length).join(), "G LP1,A2,B LP1,E LP1"); });
+
+test("date de mise en ligne", () => { const j = n => 1790000000 + n * 86400, f = (id, ...v) => ({ id: "gid://shopify/Product/" + id, media: v.map(x => ({ url: "https://cdn.shopify.com/a.png?v=" + x })) });
+  const l = Array.from({ length: 30 }, (_, i) => f(100 + i, j(i))); l[10] = f(110, j(300)); l[25] = f(125, j(-900));
+  const d = L.datesEnLigne([...l, f(200)]), jour = n => new Date(j(n) * 1000).toISOString().slice(0, 10), g = n => d["gid://shopify/Product/" + n];
+  eq(g(105), jour(5)); eq(g(110) < jour(30), true); eq(g(125) > jour(10), true); eq(g(129), jour(29)); eq(g(200), undefined);
+  const x = { id: 1, source: "A", enLigne: "2026-12-08" }; L.marquer([x], ["A"], { sources: {}, vus: {} }, "2026-12-31"); eq(x.vu, "2026-12-08"); });
